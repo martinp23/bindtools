@@ -143,6 +143,28 @@ mcmc.plot_corner()
 mcmc.save("fit_results.hdf")
 ```
 
+#### Priors
+
+Specify priors for a given fitting parameter. 
+By default, prior is uniform along bounds.
+To add a Gaussian prior, specify mean, std for a given parameter.
+Bounds from above already apply. Uses method overloading.
+```python
+from functools import partial
+
+from bindtools.mcmc.priors import bounded_gaussian_prior
+
+# Each prior is (parameter, mean, std)
+terms = [
+  (mcmc.labels.index("delta_HG"), 7.0, 0.05),
+  (mcmc.labels.index("delta_H"), 6.0, 0.05)
+]
+
+priors = partial(bounded_gaussian_prior, terms=terms)
+
+mcmc.run(prior=prior)
+```
+
 ---
 
 ## License
