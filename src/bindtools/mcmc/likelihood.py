@@ -3,6 +3,7 @@ import numpy as np
 from numba import jit
 
 from bindtools.models.objective import fitfun
+from bindtools.mcmc.priors import log_prior, bounded_gaussian_prior
 
 
 @jit(nopython=True, nogil=True, cache=True)
@@ -14,17 +15,9 @@ def calclnprob(r, lnsigma):
         return -np.inf
     return r
 
-
-@jit(nopython=True, nogil=True, cache=True)
-def log_prior(val, bounds):
-    for ii in range(len(val)):
-        if not (bounds[ii][0] < val[ii] < bounds[ii][1]):
-            return -np.inf
-    return 0.0
-
-
-def log_prob(params, fcn_opts, bounds):
-    lp = log_prior(params, bounds)
+def log_prob(params, fcn_opts, bounds, prior=log_prior):
+    """Prior can be overloaded to allow for bounded_gaussian_prior"""
+    lp = prior(params, bounds)
 
     if not np.isfinite(lp):
         return -np.inf
@@ -45,5 +38,5 @@ def log_prob(params, fcn_opts, bounds):
         return -np.inf
 
     rout = calclnprob(r, lnsigma)
-    return rout
+    return rout + lp
 

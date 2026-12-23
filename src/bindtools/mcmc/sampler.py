@@ -13,6 +13,7 @@ import lmfit
 from bindtools.models.binding_model import bindingModel
 from bindtools.observables.types import ObsType, sigmaMapping
 from bindtools.mcmc.likelihood import log_prob
+from bindtools.mcmc.priors import log_prior
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ class MCMC:
         params += ss
         return params
 
-    def run(self, ret=False, thin=1, samples=None, pool=None, tqdm_kwargs=None):
+    def run(self, ret=False, thin=1, samples=None, pool=None, tqdm_kwargs=None, *, prior=log_prior):
         self.thin = thin
         bm = self.model
         bm.colTypes = self.obs
@@ -109,14 +110,14 @@ class MCMC:
             with p as active_pool:
                 if self.sampler is None:
                     self.sampler = emcee.EnsembleSampler(
-                        self.walkers, ndim, log_prob, args=[bm.fcn_opts, bounds], pool=active_pool
+                        self.walkers, ndim, log_prob, args=[bm.fcn_opts, bounds, prior], pool=active_pool
                     )
                 else:
                     self.sampler.pool = active_pool
                 self.sampler.run_mcmc(p0, samples, progress=True, thin_by=thin, progress_kwargs=tqdm_kwargs)
         else:
             if self.sampler is None:
-                self.sampler = emcee.EnsembleSampler(self.walkers, ndim, log_prob, args=[bm.fcn_opts, bounds])
+                self.sampler = emcee.EnsembleSampler(self.walkers, ndim, log_prob, args=[bm.fcn_opts, bounds, prior])
 
             self.sampler.run_mcmc(p0, samples, progress=True, thin_by=thin)
 
